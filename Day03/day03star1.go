@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"iter"
 	"os"
 )
 
@@ -22,14 +23,18 @@ func isTree(ch byte) bool {
 	return ch == '#'
 }
 
-func findNextTreeInLine(line []byte, startIndex int, endIndex int) (int, bool) {
-	for i := startIndex; i < endIndex; i++ {
-		if isTree(line[i]) {
-			return i, true
+func findNextTreesInLine(line []byte, startIndex int, endIndex int) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for i := startIndex; i < endIndex; i++ {
+			if !isTree(line[i]) {
+				continue
+			}
+			if !yield(i) {
+				// no need to check here, but it's good practice
+				return
+			}
 		}
 	}
-
-	return -1, false
 }
 
 func findNextEdges(lines [][]byte, startI int, startJ int, distance int, endI int, endJ int) bool {
@@ -52,13 +57,11 @@ func findSquares(lines [][]byte) int {
 	for i := range ilen {
 		for j := range jlen {
 			if isTree(lines[i][j]) {
-				for k := j + 1; k < jlen; k++ {
-					if isTree(lines[i][k]) {
-						distance := k - j
-						if findNextEdges(lines, i, j, distance, ilen, jlen) {
-							//println("Found square at ", i, j, " with distance ", distance)
-							count++
-						}
+				for k := range findNextTreesInLine(lines[i], j+1, jlen) {
+					distance := k - j
+					if findNextEdges(lines, i, j, distance, ilen, jlen) {
+						//println("Found square at ", i, j, " with distance ", distance)
+						count++
 					}
 				}
 			}
